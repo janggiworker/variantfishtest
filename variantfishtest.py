@@ -1032,13 +1032,20 @@ class EngineMatch:
                     # Check for end-of-game conditions.
                     if not handler.info.get("pv") and bestmove == "(none)":
                         warnings.warn("Reached final position. This might cause undefined behaviour.")
-                        if handler.info["score"][1].cp == 0:
+                        sc = handler.info["score"][1]
+                        if sc.cp == 0:
                             result = DRAW
                             break
-                        elif handler.info["score"][1].mate == 0 and variant in ["giveaway", "losers"]:
+                        elif sc.cp is not None and sc.cp >= 19000:
                             result = WIN if engine_idx == white else LOSS
                             break
-                        elif handler.info["score"][1].mate == 0:
+                        elif sc.cp is not None and sc.cp <= -19000:
+                            result = LOSS if engine_idx == white else WIN
+                            break
+                        elif sc.mate == 0 and variant in ["giveaway", "losers"]:
+                            result = WIN if engine_idx == white else LOSS
+                            break
+                        elif sc.mate == 0:
                             result = LOSS if engine_idx == white else WIN
                             break
                         else:
@@ -1046,8 +1053,17 @@ class EngineMatch:
                     elif handler.info["score"][1].cp == 0 and handler.info.get("pv") and len(handler.info["pv"][1]) == 1:
                         result = DRAW
                         break
+                    elif handler.info["score"][1].cp == 19999 and handler.info.get("pv") and len(handler.info["pv"][1]) == 1:
+                        result = WIN if engine_idx == white else LOSS
+                        break
+                    elif handler.info["score"][1].cp == -19999 and handler.info.get("pv") and len(handler.info["pv"][1]) == 1:
+                        result = LOSS if engine_idx == white else WIN
+                        break
                     elif handler.info["score"][1].mate == 1:
                         result = WIN if engine_idx == white else LOSS
+                        break
+                    elif handler.info["score"][1].mate == 0 and handler.info.get("pv") and len(handler.info["pv"][1]) == 1:
+                        result = LOSS if engine_idx == white else WIN
                         break
                     # Adjust the clock for the engine that just moved.
                     if engine_idx == white:
